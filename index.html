@@ -2,6 +2,7 @@
 <html lang="vi">
 
 <head>
+    <base href="/">
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <meta name="google" content="notranslate">
@@ -678,6 +679,7 @@
         let loginLogs = [];
 
         let currentUser = null;
+        let activeViewId = null;
         let selectedUserId = null;
         let parsedExcelData = [];
         let xlsxLoadPromise = null;
@@ -689,6 +691,39 @@
         let stopDataListeners = [];
         const normalizeUsername = value => String(value || '').normalize('NFKC').trim().toLowerCase();
         const usernameKeyFor = value => normalizeUsername(value);
+        const routeToView = {
+            '/profile/': 'profile-view',
+            '/dashboard/': 'manage-view',
+            '/list-admin/': 'admin-gv-view',
+            '/gradebook/': 'audit-history-view',
+            '/revision-log/': 'security-history-view',
+            '/login-history/': 'login-history-view'
+        };
+        const viewToRoute = Object.fromEntries(Object.entries(routeToView).map(([path, view]) => [view, path]));
+        function viewForCurrentPath() {
+            const path = window.location.pathname.endsWith('/')
+                ? window.location.pathname
+                : `${window.location.pathname}/`;
+            return routeToView[path] || null;
+        }
+        function defaultViewForUser() {
+            return currentUser && ['Admin', 'GV', 'BCS'].includes(currentUser.role)
+                ? 'manage-view'
+                : 'profile-view';
+        }
+        function userCanOpenView(viewId) {
+            if (viewId === 'admin-gv-view') return currentUser?.role === 'Admin';
+            if (viewId?.includes('history-view')) {
+                return currentUser?.role === 'Admin' || hasPermission('xem_nhat_ky');
+            }
+            return true;
+        }
+        function updateRoute(viewId, replace = false) {
+            const route = viewToRoute[viewId];
+            if (!route || window.location.pathname === route) return;
+            const method = replace ? 'replaceState' : 'pushState';
+            window.history[method]({ viewId }, '', route);
+        }
         const canManageAllUsers = user => user && (
             ['Admin', 'GV', 'BCS'].includes(user.role) ||
             (user.permissions || []).some(p => ['quan_ly_user', 'cong_tru_diem'].includes(p))
@@ -933,7 +968,10 @@
                     if (bulkUserSection) bulkUserSection.classList.add('hidden');
                 }
 
-                renderDashboard();
+                if (!activeViewId) activeViewId = viewForCurrentPath() || defaultViewForUser();
+                if (!userCanOpenView(activeViewId)) activeViewId = defaultViewForUser();
+                updateRoute(activeViewId, true);
+                switchTab(activeViewId, false);
             } else {
                 loginScreen.classList.remove('hidden');
                 mainApp.classList.add('hidden');
@@ -1095,7 +1133,7 @@
             }
         });
 
-        window.switchTab = function (viewId) {
+        window.switchTab = function (viewId, updateAddress = true) {
             if (viewId === 'admin-gv-view') {
                 if (!currentUser || currentUser.role !== 'Admin') {
                     showPermissionModal('Truy cập bị từ chối! Mục này chỉ dành riêng cho tài khoản có quyền Admin.');
@@ -1108,6 +1146,9 @@
                     return;
                 }
             }
+
+            activeViewId = viewId;
+            if (updateAddress) updateRoute(viewId);
 
             const manageView = document.getElementById('manage-view');
             const profileView = document.getElementById('profile-view');
@@ -1163,6 +1204,18 @@
                 renderLoginLogs();
             }
         };
+
+        window.addEventListener('popstate', () => {
+            if (!currentUser) return;
+            const requestedView = viewForCurrentPath() || defaultViewForUser();
+            if (!userCanOpenView(requestedView)) {
+                activeViewId = defaultViewForUser();
+                updateRoute(activeViewId, true);
+            } else {
+                activeViewId = requestedView;
+            }
+            switchTab(activeViewId, false);
+        });
 
         function renderProfileView() {
             if (!currentUser) return;

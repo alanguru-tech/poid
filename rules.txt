@@ -1,0 +1,193 @@
+// Firebase Auth + Firestore Rules for the free, client-only deployment.
+// Profiles are keyed by Firebase Auth UID. Roles/permissions are protected data;
+// no client can write user profiles except an existing Admin.
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function signedIn() {
+      return request.auth != null;
+    }
+    function profilePath(uid) {
+      return /databases/$(database)/documents/users/$(uid);
+    }
+    function hasProfile() {
+      return signedIn() && exists(profilePath(request.auth.uid));
+    }
+    function myProfile() {
+      return get(profilePath(request.auth.uid)).data;
+    }
+    function activeUser() {
+      return hasProfile() && myProfile().get('active', true) == true;
+    }
+    function isAdmin() {
+      return activeUser() && myProfile().role == 'Admin';
+    }
+    function canReadAllUsers() {
+      return activeUser() && (
+        myProfile().role in ['Admin', 'GV', 'BCS'] ||
+        myProfile().get('permissions', []).hasAny(['quan_ly_user', 'cong_tru_diem'])
+      );
+    }
+    function canChangeScores() {
+      return activeUser() && (
+        isAdmin() || myProfile().get('permissions', []).hasAny(['cong_tru_diem'])
+      );
+    }
+    function canViewLogs() {
+      return activeUser() &&
+        (isAdmin() || myProfile().get('permissions', []).hasAny(['xem_nhat_ky']));
+    }
+    function canEditMemberName(uid) {
+      return activeUser() && myProfile().role == 'GV' &&
+        myProfile().get('permissions', []).hasAny(['quan_ly_user']) &&
+        uid != request.auth.uid;
+    }
+    function validUsernameMapping(usernameKey) {
+      return request.resource.data.keys().hasOnly(['uid', 'email', 'username']) &&
+        request.resource.data.uid is string &&
+        request.resource.data.email is string &&
+        request.resource.data.username is string &&
+        existsAfter(profilePath(request.resource.data.uid)) &&
+        getAfter(profilePath(request.resource.data.uid)).data.usernameKey == usernameKey;
+    }
+    function validScoreChange(uid) {
+      let changeId = request.resource.data.get('lastChangeId', '');
+      let logPath = /databases/$(database)/documents/auditLogs/$(changeId);
+      return canChangeScores() &&
+        uid != request.auth.uid &&
+        resource.data.role in ['Thành Viên', 'BCS'] &&
+        request.resource.data.diff(resource.data).affectedKeys().hasOnly(['score', 'lastChangeId']) &&
+        request.resource.data.score is int &&
+        request.resource.data.score >= -100000 &&
+        request.resource.data.score <= 100000 &&
+        changeId is string &&
+        existsAfter(logPath) &&
+        getAfter(logPath).data.targetUid == uid &&
+        getAfter(logPath).data.actorUid == request.auth.uid &&
+        getAfter(logPath).data.oldScore == resource.data.score &&
+        getAfter(logPath).data.newScore == request.resource.data.score &&
+        getAfter(logPath).data.createdAt == request.time;
+    }
+    function validAuditCreate(logId) {
+      let targetPath = /databases/$(database)/documents/users/$(request.resource.data.targetUid);
+      return canChangeScores() &&
+        request.resource.data.keys().hasOnly([
+          'targetUid', 'targetUsername', 'targetName', 'oldScore', 'newScore',
+          'points', 'type', 'reason', 'actorUid', 'performedBy', 'createdAt'
+        ]) &&
+        request.resource.data.targetUid is string &&
+        request.resource.data.actorUid == request.auth.uid &&
+        request.resource.data.performedBy == myProfile().name &&
+        request.resource.data.createdAt == request.time &&
+        request.resource.data.type in ['plus', 'minus', 'set'] &&
+        request.resource.data.points is int && request.resource.data.points >= 0 && request.resource.data.points <= 10000 &&
+        request.resource.data.reason is string && request.resource.data.reason.size() <= 500 &&
+        exists(targetPath) && existsAfter(targetPath) &&
+        get(targetPath).data.score == request.resource.data.oldScore &&
+        getAfter(targetPath).data.score == request.resource.data.newScore &&
+        getAfter(targetPath).data.lastChangeId == logId &&
+        getAfter(targetPath).data.username == request.resource.data.targetUsername &&
+        getAfter(targetPath).data.name == request.resource.data.targetName &&
+        request.resource.data.newScore >= -100000 &&
+        request.resource.data.newScore <= 100000 &&
+        ((request.resource.data.type == 'plus' &&
+            request.resource.data.newScore == request.resource.data.oldScore + request.resource.data.points) ||
+         (request.resource.data.type == 'minus' &&
+            request.resource.data.newScore == request.resource.data.oldScore - request.resource.data.points) ||
+         (request.resource.data.type == 'set' &&
+            request.resource.data.points == (request.resource.data.newScore >= request.resource.data.oldScore
+              ? request.resource.data.newScore - request.resource.data.oldScore
+              : request.resource.data.oldScore - request.resource.data.newScore)));
+    }
+
+    match /users/{uid} {
+      allow get: if activeUser() && (request.auth.uid == uid || canReadAllUsers());
+      allow list: if canReadAllUsers();
+      allow create: if isAdmin() &&
+        request.resource.data.keys().hasOnly([
+          'name', 'username', 'usernameKey', 'role', 'permissions', 'score', 'active', 'lastChangeId'
+        ]) &&
+        request.resource.data.name is string &&
+        request.resource.data.username is string &&
+        request.resource.data.usernameKey is string &&
+        request.resource.data.role in ['Admin', 'GV', 'BCS', 'Thành Viên'] &&
+        request.resource.data.permissions is list &&
+        request.resource.data.score is int &&
+        !request.resource.data.keys().hasAny(['password', 'passwordHash']);
+      allow update: if (isAdmin() &&
+        request.resource.data.keys().hasOnly([
+          'name', 'username', 'usernameKey', 'role', 'permissions', 'score', 'active', 'lastChangeId'
+        ]) &&
+        request.resource.data.name is string &&
+        request.resource.data.username is string &&
+        request.resource.data.role in ['Admin', 'GV', 'BCS', 'Thành Viên'] &&
+        request.resource.data.permissions is list &&
+        !request.resource.data.keys().hasAny(['password', 'passwordHash']) &&
+        (uid != request.auth.uid || request.resource.data.role == resource.data.role) &&
+        request.resource.data.diff(resource.data).affectedKeys().hasOnly([
+          'name', 'username', 'usernameKey', 'role', 'permissions', 'active'
+        ])) ||
+        (canEditMemberName(uid) &&
+          resource.data.role in ['Thành Viên', 'BCS'] &&
+          request.resource.data.diff(resource.data).affectedKeys().hasOnly(['name']) &&
+          request.resource.data.name is string) ||
+        validScoreChange(uid);
+      allow delete: if isAdmin() && uid != request.auth.uid && resource.data.role != 'Admin';
+    }
+
+    // Username lookup is public so the login form can resolve username to the
+    // synthetic Firebase Auth email. Listing and writes remain administrator-only.
+    match /usernames/{usernameKey} {
+      allow get: if true;
+      allow list: if false;
+      allow create: if isAdmin() &&
+        !exists(/databases/$(database)/documents/usernames/$(usernameKey)) &&
+        validUsernameMapping(usernameKey);
+      allow update: if isAdmin() &&
+        (resource.data.uid == request.resource.data.uid ||
+          !existsAfter(profilePath(resource.data.uid))) &&
+        validUsernameMapping(usernameKey);
+      allow delete: if isAdmin();
+    }
+
+    match /auditLogs/{logId} {
+      allow get, list: if canViewLogs() ||
+        (activeUser() && resource.data.targetUid == request.auth.uid);
+      allow create: if validAuditCreate(logId);
+      allow update, delete: if false;
+    }
+
+    match /securityLogs/{logId} {
+      allow get, list: if canViewLogs();
+      allow create: if isAdmin() &&
+        request.resource.data.actorUid == request.auth.uid &&
+        request.resource.data.performedBy == myProfile().name &&
+        request.resource.data.createdAt == request.time &&
+        request.resource.data.keys().hasOnly([
+          'action', 'targetName', 'actorUid', 'performedBy', 'createdAt'
+        ]);
+      allow update, delete: if false;
+    }
+
+    match /loginLogs/{logId} {
+      allow get, list: if canViewLogs();
+      allow create: if activeUser() &&
+        request.resource.data.uid == request.auth.uid &&
+        request.resource.data.username == myProfile().username &&
+        request.resource.data.name == myProfile().name &&
+        request.resource.data.createdAt == request.time &&
+        request.resource.data.keys().hasOnly(['uid', 'username', 'name', 'createdAt']);
+      allow update, delete: if false;
+    }
+
+    // Public read of the single maintenance flag; only trusted Admin SDK tooling writes it.
+    match /siteStatus/{statusId} {
+      allow get: if statusId == 'maintenance';
+      allow list, create, update, delete: if false;
+    }
+
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}

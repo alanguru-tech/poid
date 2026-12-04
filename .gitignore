@@ -1,0 +1,10 @@
+node_modules/
+# Private, local-only Firebase administration and migration tools/credentials.
+migration/
+migration-credentials.csv
+migration/migration-roles.json
+migration/bootstrap-admin-credentials.txt
+migration/node_modules/
+serviceAccount*.json
+*service-account*.json
+migration/point-k37-admin.json
