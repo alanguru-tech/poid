@@ -724,6 +724,12 @@
             const method = replace ? 'replaceState' : 'pushState';
             window.history[method]({ viewId }, '', route);
         }
+        function returnToHomeRoute() {
+            activeViewId = null;
+            if (window.location.pathname !== '/') {
+                window.history.replaceState({}, '', '/');
+            }
+        }
         const canManageAllUsers = user => user && (
             ['Admin', 'GV', 'BCS'].includes(user.role) ||
             (user.permissions || []).some(p => ['quan_ly_user', 'cong_tru_diem'].includes(p))
@@ -1379,6 +1385,8 @@
                     return;
                 }
                 await signInWithEmailAndPassword(auth, usernameSnap.data().email, rawPassword);
+                returnToHomeRoute();
+                if (currentUser) checkAuthState();
             } catch (error) {
                 console.error("Lỗi xác thực đăng nhập:", error);
                 showPermissionModal(error.code === 'auth/invalid-credential'
@@ -1392,6 +1400,7 @@
 
         window.logout = async function () {
             await signOut(auth);
+            returnToHomeRoute();
             currentUser = null;
             clearDataListeners();
             checkAuthState();
