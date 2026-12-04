@@ -19,7 +19,6 @@
     .code { margin: 0; color: #4f46e5; font-size: clamp(76px, 18vw, 126px); font-weight: 900; line-height: .95; letter-spacing: -.07em; }
     h2 { margin: 22px 0 10px; color: #1e293b; font-size: clamp(23px, 5vw, 32px); }
     .message { margin: 0 auto; max-width: 520px; color: #64748b; line-height: 1.7; }
-    .bad-path { display: inline-block; max-width: 100%; margin-top: 14px; padding: 7px 12px; overflow-wrap: anywhere; border-radius: 9px; color: #475569; background: #f1f5f9; font: 13px ui-monospace, SFMono-Regular, Consolas, monospace; }
     nav { display: flex; flex-wrap: wrap; justify-content: center; gap: 10px; margin-top: 28px; }
     nav a { padding: 10px 15px; border: 1px solid #c7d2fe; border-radius: 10px; color: #4338ca; background: #eef2ff; font-size: 14px; font-weight: 650; text-decoration: none; transition: transform .15s ease, background .15s ease; }
     nav a:hover { transform: translateY(-2px); background: #e0e7ff; }
@@ -40,20 +39,11 @@
       <p class="code" aria-label="Lỗi 404">404</p>
       <h2>Không tìm thấy trang</h2>
       <p class="message">Đường dẫn này không tồn tại hoặc đã được thay đổi. Bạn có thể quay về trang chính hoặc chọn một mục bên dưới.</p>
-      <code class="bad-path" id="requested-path"></code>
       <nav aria-label="Điều hướng nhanh">
         <a class="home" href="/">Về trang chính</a>
-        <a href="/dashboard/">Bảng điều khiển</a>
-        <a href="/profile/">Thông tin cá nhân</a>
-        <a href="/list-admin/">Quản lý AD</a>
-        <a href="/gradebook/">Nhật ký điểm</a>
-        <a href="/revision-log/">Nhật ký sửa đổi</a>
       </nav>
     </section>
     <footer>Hệ thống quản lý phân quyền điểm số &amp; huy hiệu</footer>
   </main>
-  <script>
-    document.getElementById('requested-path').textContent = window.location.pathname;
-  </script>
 </body>
 </html>
