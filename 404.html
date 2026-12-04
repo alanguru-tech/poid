@@ -1,0 +1,59 @@
+<!doctype html>
+<html lang="vi">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex, follow">
+  <meta name="theme-color" content="#4f46e5">
+  <title>Không tìm thấy trang | Hệ Thống Quản Lý Điểm</title>
+  <link rel="icon" href="/icon.ico">
+  <style>
+    :root { color-scheme: light; font-family: Inter, ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif; }
+    * { box-sizing: border-box; }
+    body { min-height: 100vh; margin: 0; display: grid; place-items: center; padding: 24px; color: #1e293b; background: #f1f5f9; }
+    main { width: min(100%, 720px); overflow: hidden; border: 1px solid #dbeafe; border-radius: 24px; background: #fff; box-shadow: 0 18px 55px #0f172a1a; animation: enter .55s cubic-bezier(.2,.8,.2,1) both; }
+    header { display: flex; align-items: center; gap: 14px; padding: 20px 28px; color: #fff; background: #4f46e5; }
+    .brand-icon { display: grid; width: 46px; height: 46px; place-items: center; border-radius: 14px; background: #ffffff25; font-size: 27px; }
+    .brand { margin: 0; font-size: clamp(16px, 3vw, 21px); font-weight: 800; letter-spacing: .01em; }
+    section { padding: clamp(28px, 7vw, 54px); text-align: center; }
+    .code { margin: 0; color: #4f46e5; font-size: clamp(76px, 18vw, 126px); font-weight: 900; line-height: .95; letter-spacing: -.07em; }
+    h2 { margin: 22px 0 10px; color: #1e293b; font-size: clamp(23px, 5vw, 32px); }
+    .message { margin: 0 auto; max-width: 520px; color: #64748b; line-height: 1.7; }
+    .bad-path { display: inline-block; max-width: 100%; margin-top: 14px; padding: 7px 12px; overflow-wrap: anywhere; border-radius: 9px; color: #475569; background: #f1f5f9; font: 13px ui-monospace, SFMono-Regular, Consolas, monospace; }
+    nav { display: flex; flex-wrap: wrap; justify-content: center; gap: 10px; margin-top: 28px; }
+    nav a { padding: 10px 15px; border: 1px solid #c7d2fe; border-radius: 10px; color: #4338ca; background: #eef2ff; font-size: 14px; font-weight: 650; text-decoration: none; transition: transform .15s ease, background .15s ease; }
+    nav a:hover { transform: translateY(-2px); background: #e0e7ff; }
+    nav a.home { border-color: #4f46e5; color: #fff; background: #4f46e5; }
+    nav a.home:hover { background: #4338ca; }
+    footer { padding: 15px 24px; border-top: 1px solid #e2e8f0; color: #94a3b8; font-size: 12px; text-align: center; }
+    @keyframes enter { from { opacity: 0; transform: translateY(12px) scale(.985); } to { opacity: 1; transform: translateY(0) scale(1); } }
+    @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation-duration: .01ms !important; transition-duration: .01ms !important; } }
+  </style>
+</head>
+<body>
+  <main>
+    <header>
+      <div class="brand-icon" aria-hidden="true">🎓</div>
+      <p class="brand">Hệ Thống Quản Lý Điểm Nội Bộ</p>
+    </header>
+    <section>
+      <p class="code" aria-label="Lỗi 404">404</p>
+      <h2>Không tìm thấy trang</h2>
+      <p class="message">Đường dẫn này không tồn tại hoặc đã được thay đổi. Bạn có thể quay về trang chính hoặc chọn một mục bên dưới.</p>
+      <code class="bad-path" id="requested-path"></code>
+      <nav aria-label="Điều hướng nhanh">
+        <a class="home" href="/">Về trang chính</a>
+        <a href="/dashboard/">Bảng điều khiển</a>
+        <a href="/profile/">Thông tin cá nhân</a>
+        <a href="/list-admin/">Quản lý AD</a>
+        <a href="/gradebook/">Nhật ký điểm</a>
+        <a href="/revision-log/">Nhật ký sửa đổi</a>
+      </nav>
+    </section>
+    <footer>Hệ thống quản lý phân quyền điểm số &amp; huy hiệu</footer>
+  </main>
+  <script>
+    document.getElementById('requested-path').textContent = window.location.pathname;
+  </script>
+</body>
+</html>
