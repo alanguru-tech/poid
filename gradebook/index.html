@@ -979,9 +979,10 @@
                 updateRoute(activeViewId, true);
                 switchTab(activeViewId, false);
             } else {
-                loginScreen.classList.remove('hidden');
+                loginScreen.classList.add('hidden');
                 mainApp.classList.add('hidden');
                 mainApp.classList.remove('flex');
+                if (window.location.pathname !== '/') window.location.replace('/?login=1');
             }
         }
 
