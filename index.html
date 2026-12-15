@@ -149,7 +149,7 @@
   </style>
 
   <div class="maintenance" id="maintenance-screen" role="status">
-    <div class="maintenance-card"><div aria-hidden="true" style="font-size:48px">🛠️</div><h2>Trang web hiện tại đang bảo trì</h2><p>Hãy liên hệ với quản trị viên để biết thêm.</p></div>
+    <div class="maintenance-card"><div aria-hidden="true" style="font-size:48px">🛠️</div><h2 id="system-status-title">Trang web hiện tại đang bảo trì</h2><p id="system-status-message">Hãy liên hệ với quản trị viên để biết thêm.</p></div>
   </div>
 
   <script>
@@ -234,6 +234,8 @@
             errorBox.textContent='Tên đăng nhập hoặc mật khẩu không chính xác.';
           }else if(code==='auth/unauthorized-domain'){
             errorBox.textContent='Firebase chưa cho phép tên miền này. Quản trị viên cần thêm point.nx.kg trong Authentication → Settings → Authorized domains.';
+          }else if(code.includes('api-key-not-valid')||code.includes('invalid-api-key')){
+            errorBox.textContent='Firebase từ chối API key của ứng dụng. Quản trị viên cần lấy lại cấu hình Web App trong Firebase → Cài đặt dự án → Ứng dụng của bạn, kiểm tra key còn hoạt động và thuộc project point-k37; đồng thời kiểm tra giới hạn API key trong Google Cloud.';
           }else if(code==='auth/operation-not-allowed'){
             errorBox.textContent='Firebase chưa bật đăng nhập bằng Email/Mật khẩu. Bật Email/Password trong Authentication → Sign-in method rồi thử lại.';
           }else if(code==='permission-denied'){
@@ -255,8 +257,16 @@
       });
       onSnapshot(doc(db,'siteStatus','maintenance'),snapshot=>{
         document.getElementById('maintenance-screen').classList.toggle('show',snapshot.exists()&&snapshot.data().enabled===true);
-      },()=>document.getElementById('maintenance-screen').classList.add('show'));
-    }catch(error){console.error('Không tải được trạng thái bảo trì.',error);document.getElementById('maintenance-screen').classList.add('show')}
+      },error=>showSystemStatusError(error));
+    }catch(error){console.error('Không khởi tạo được Firebase.',error);showSystemStatusError(error)}
+    function showSystemStatusError(error){
+      const code=String(error?.code||'');
+      document.getElementById('system-status-title').textContent='Không kết nối được dịch vụ Firebase';
+      document.getElementById('system-status-message').textContent=code.includes('api-key-not-valid')||code.includes('invalid-api-key')
+        ?'API key không hợp lệ hoặc đã bị xóa/giới hạn sai. Quản trị viên cần kiểm tra cấu hình Web App trong Firebase Console.'
+        :'Không đọc được cấu hình/trạng thái hệ thống từ Firebase. Hãy thử lại sau hoặc liên hệ quản trị viên.';
+      document.getElementById('maintenance-screen').classList.add('show');
+    }
   </script>
 </body>
 </html>

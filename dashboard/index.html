@@ -803,12 +803,17 @@
                 checkAuthState();
             }, error => {
                 console.error('Không đọc được trạng thái bảo trì:', error);
-                // Fail closed when the maintenance gate cannot be verified.
+                // Keep the protected app closed, but report the actual Firebase issue.
                 maintenanceReady = true;
                 maintenanceEnabled = true;
                 document.getElementById('app-startup').classList.add('hidden');
+                const maintenanceTitle = document.querySelector('#maintenance-screen h1');
+                const maintenanceMessage = document.querySelector('#maintenance-screen .maintenance-copy > p:last-child');
+                if (maintenanceTitle) maintenanceTitle.textContent = 'Không xác minh được trạng thái hệ thống';
+                if (maintenanceMessage) maintenanceMessage.textContent = error?.code?.includes('api-key-not-valid')
+                    ? 'Firebase từ chối API key. Quản trị viên cần kiểm tra lại cấu hình Web App trong Firebase Console.'
+                    : 'Không đọc được trạng thái từ Firebase. Hãy thử lại sau hoặc liên hệ quản trị viên.';
                 document.getElementById('maintenance-screen').classList.remove('hidden');
-                initMaintenancePetals();
                 currentUser = null;
                 clearDataListeners();
                 if (auth.currentUser) signOut(auth);
@@ -1398,9 +1403,17 @@
                 if (currentUser) checkAuthState();
             } catch (error) {
                 console.error("Lỗi xác thực đăng nhập:", error);
-                showPermissionModal(error.code === 'auth/invalid-credential'
+                const code = String(error?.code || '');
+                const message = code === 'auth/invalid-credential'
                     ? 'Tên đăng nhập hoặc mật khẩu không chính xác.'
-                    : 'Không thể đăng nhập. Kiểm tra tài khoản hoặc kết nối mạng.');
+                    : code.includes('api-key-not-valid') || code.includes('invalid-api-key')
+                        ? 'Firebase từ chối API key. Quản trị viên cần lấy lại cấu hình Web App của project point-k37 và kiểm tra key còn hoạt động/không bị giới hạn sai.'
+                        : code === 'auth/unauthorized-domain'
+                            ? 'Firebase chưa cho phép point.nx.kg trong Authentication → Settings → Authorized domains.'
+                            : code === 'auth/operation-not-allowed'
+                                ? 'Firebase chưa bật phương thức đăng nhập Email/Password.'
+                                : 'Không thể đăng nhập. Kiểm tra cấu hình Firebase, App Check hoặc kết nối mạng.';
+                showPermissionModal(message);
             } finally {
                 submitButton.disabled = false;
                 submitButton.removeAttribute('aria-busy');
