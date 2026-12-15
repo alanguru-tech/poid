@@ -650,16 +650,7 @@
         import { getAnalytics } from "https://www.gstatic.com/firebasejs/12.19.0/firebase-analytics.js";
         import { getAuth, signInWithEmailAndPassword, onAuthStateChanged, signOut, createUserWithEmailAndPassword, updatePassword, EmailAuthProvider, reauthenticateWithCredential } from "https://www.gstatic.com/firebasejs/12.19.0/firebase-auth.js";
         import { getFirestore, collection, doc, getDoc, addDoc, onSnapshot, query, where, writeBatch, serverTimestamp } from "https://www.gstatic.com/firebasejs/12.19.0/firebase-firestore.js";
-
-        const firebaseConfig = {
-            apiKey: "AIzaSyAus1TXoMaJ3mJeAxV06c7lnX1USlFnnwk",
-            authDomain: "point-k37.firebaseapp.com",
-            projectId: "point-k37",
-            storageBucket: "point-k37.firebasestorage.app",
-            messagingSenderId: "16695739089",
-            appId: "1:16695739089:web:a5b0ac8cb279156cb63bf0",
-            measurementId: "G-WXP5WPYJ39"
-        };
+        import { firebaseConfig } from "../firebase-config.js";
 
         const app = initializeApp(firebaseConfig);
         const appCheck = initializeAppCheck(app, {
@@ -700,6 +691,8 @@
             '/login-history/': 'login-history-view'
         };
         const viewToRoute = Object.fromEntries(Object.entries(routeToView).map(([path, view]) => [view, path]));
+        const requestedView = new URLSearchParams(window.location.search).get('view');
+        const requestedViewId = Object.values(routeToView).includes(requestedView) ? requestedView : null;
         function viewForCurrentPath() {
             const path = window.location.pathname.endsWith('/')
                 ? window.location.pathname
@@ -759,8 +752,12 @@
                 try {
                     const snap = await getDoc(doc(db, 'users', authUser.uid));
                     if (!snap.exists() || snap.data().active === false) {
+                        try {
+                            sessionStorage.setItem('point:loginIssue', snap.exists()
+                                ? 'Tài khoản đã bị vô hiệu hóa. Hãy liên hệ quản trị viên.'
+                                : `Tài khoản Firebase đã đăng nhập nhưng chưa có hồ sơ users/${authUser.uid}. Hãy kiểm tra UID, active và liên kết usernames.`);
+                        } catch { /* Continue safely if browser storage is unavailable. */ }
                         await signOut(auth);
-                        showPermissionModal('Tài khoản chưa được cấp quyền truy cập. Hãy liên hệ quản trị viên.');
                         return;
                     }
                     currentUser = { id: authUser.uid, ...snap.data() };
@@ -772,11 +769,21 @@
                         name: currentUser.name,
                         createdAt: serverTimestamp()
                     };
-                    await addDoc(collection(db, 'loginLogs'), loginLog);
+                    try {
+                        await addDoc(collection(db, 'loginLogs'), loginLog);
+                    } catch (logError) {
+                        // A logging failure must not revoke an otherwise valid login.
+                        console.error('Không ghi được nhật ký đăng nhập:', logError);
+                    }
                 } catch (error) {
                     console.error('Lỗi nạp hồ sơ tài khoản:', error);
+                    try {
+                        const detail = error?.code === 'permission-denied'
+                            ? 'Firestore từ chối đọc hồ sơ. Kiểm tra Rules users/{uid}, App Check và UID của tài khoản.'
+                            : 'Không tải được hồ sơ tài khoản. Kiểm tra kết nối Firebase rồi thử lại.';
+                        sessionStorage.setItem('point:loginIssue', detail);
+                    } catch { /* Continue safely if browser storage is unavailable. */ }
                     await signOut(auth);
-                    showPermissionModal('Không thể tải hồ sơ. Kiểm tra tài khoản và Firestore Rules.');
                 }
             });
         }
@@ -974,9 +981,10 @@
                     if (bulkUserSection) bulkUserSection.classList.add('hidden');
                 }
 
-                if (!activeViewId) activeViewId = viewForCurrentPath() || defaultViewForUser();
+                if (!activeViewId) activeViewId = requestedViewId || viewForCurrentPath() || defaultViewForUser();
                 if (!userCanOpenView(activeViewId)) activeViewId = defaultViewForUser();
                 updateRoute(activeViewId, true);
+                try { sessionStorage.removeItem('point:returnAfterLogin'); } catch { /* Session storage is optional. */ }
                 switchTab(activeViewId, false);
             } else {
                 loginScreen.classList.add('hidden');

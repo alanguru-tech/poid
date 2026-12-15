@@ -160,6 +160,11 @@
     const openLoginModal=()=>{document.getElementById('login-modal').classList.add('open');setTimeout(()=>document.getElementById('home-login-username').focus(),50)};
     document.getElementById('login-link').addEventListener('click',()=>{const button=document.getElementById('login-link');if(button.dataset.authenticated==='true'){location.href='/dashboard/';return}openLoginModal()});
     document.querySelectorAll('a[href="/dashboard/"]').forEach(link=>link.addEventListener('click',event=>{if(document.getElementById('login-link').dataset.authenticated!=='true'){event.preventDefault();openLoginModal()}}));
+    const loginIssueKey='point:loginIssue';
+    try{
+      const savedIssue=sessionStorage.getItem(loginIssueKey);
+      if(savedIssue){const errorBox=document.getElementById('home-login-error');errorBox.textContent=savedIssue;errorBox.hidden=false;sessionStorage.removeItem(loginIssueKey)}
+    }catch{}
     if(new URLSearchParams(location.search).get('login')==='1'){history.replaceState({},'', '/');openLoginModal()}
     const homePassword=document.getElementById('home-login-password');
     document.getElementById('toggle-home-password').addEventListener('click',event=>{const show=homePassword.type==='password';homePassword.type=show?'text':'password';event.currentTarget.setAttribute('aria-label',show?'Che mật khẩu':'Hiện mật khẩu');event.currentTarget.title=show?'Che mật khẩu':'Hiện mật khẩu'});
@@ -195,10 +200,10 @@
     import {initializeApp} from 'https://www.gstatic.com/firebasejs/12.19.0/firebase-app.js';
     import {initializeAppCheck,ReCaptchaEnterpriseProvider} from 'https://www.gstatic.com/firebasejs/12.19.0/firebase-app-check.js';
     import {getFirestore,doc,getDoc,onSnapshot} from 'https://www.gstatic.com/firebasejs/12.19.0/firebase-firestore.js';
-    import {getAuth,onAuthStateChanged,signInWithEmailAndPassword} from 'https://www.gstatic.com/firebasejs/12.19.0/firebase-auth.js';
-    const config={apiKey:'AIzaSyAus1TXoMaJ3mJeAxV06c7lnX1USlFnnwk',authDomain:'point-k37.firebaseapp.com',projectId:'point-k37',storageBucket:'point-k37.firebasestorage.app',messagingSenderId:'16695739089',appId:'1:16695739089:web:a5b0ac8cb279156cb63bf0',measurementId:'G-WXP5WPYJ39'};
+    import {getAuth,onAuthStateChanged,signInWithEmailAndPassword,signOut} from 'https://www.gstatic.com/firebasejs/12.19.0/firebase-auth.js';
+    import {firebaseConfig} from './firebase-config.js';
     try{
-      const app=initializeApp(config);
+      const app=initializeApp(firebaseConfig);
       // Initialize App Check before creating or using Firebase services.
       initializeAppCheck(app,{provider:new ReCaptchaEnterpriseProvider('6LcjcQguAAAAAOCvmI2R6NtMTSFtrgIyQFPhzJgF'),isTokenAutoRefreshEnabled:true});
       const auth=getAuth(app);
@@ -213,12 +218,19 @@
         try{
           const usernameDoc=await getDoc(doc(db,'usernames',username));
           if(!usernameDoc.exists())throw new Error('invalid-login');
-          await signInWithEmailAndPassword(auth,usernameDoc.data().email,password);
-          location.assign('/dashboard/');
+          const mapping=usernameDoc.data();
+          if(typeof mapping.email!=='string'||typeof mapping.uid!=='string')throw new Error('invalid-login');
+          const credential=await signInWithEmailAndPassword(auth,mapping.email,password);
+          if(credential.user.uid!==mapping.uid){await signOut(auth);throw new Error('account-mapping-mismatch')}
+          let nextPath='/dashboard/';
+          try{const savedPath=sessionStorage.getItem('point:returnAfterLogin');if(/^\/(dashboard|profile|list-admin|gradebook|revision-log|login-history)\/$/.test(savedPath||''))nextPath=savedPath;sessionStorage.removeItem('point:returnAfterLogin')}catch{}
+          location.assign(nextPath);
         }catch(error){
           console.error('Không thể đăng nhập:',error);
           const code=String(error?.code||'');
-          if(error.message==='invalid-login'||['auth/invalid-credential','auth/invalid-login-credentials','auth/wrong-password','auth/user-not-found'].includes(code)){
+          if(error.message==='account-mapping-mismatch'){
+            errorBox.textContent='Tên đăng nhập đang trỏ tới UID khác với tài khoản Firebase. Quản trị viên cần đồng bộ users và usernames.';
+          }else if(error.message==='invalid-login'||['auth/invalid-credential','auth/invalid-login-credentials','auth/wrong-password','auth/user-not-found'].includes(code)){
             errorBox.textContent='Tên đăng nhập hoặc mật khẩu không chính xác.';
           }else if(code==='auth/unauthorized-domain'){
             errorBox.textContent='Firebase chưa cho phép tên miền này. Quản trị viên cần thêm point.nx.kg trong Authentication → Settings → Authorized domains.';
