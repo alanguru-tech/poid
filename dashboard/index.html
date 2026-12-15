@@ -992,10 +992,9 @@
                 try { sessionStorage.removeItem('point:returnAfterLogin'); } catch { /* Session storage is optional. */ }
                 switchTab(activeViewId, false);
             } else {
-                loginScreen.classList.add('hidden');
+                loginScreen.classList.remove('hidden');
                 mainApp.classList.add('hidden');
                 mainApp.classList.remove('flex');
-                if (window.location.pathname !== '/') window.location.replace('/?login=1');
             }
         }
 
@@ -1399,7 +1398,6 @@
                     return;
                 }
                 await signInWithEmailAndPassword(auth, usernameSnap.data().email, rawPassword);
-                returnToHomeRoute();
                 if (currentUser) checkAuthState();
             } catch (error) {
                 console.error("Lỗi xác thực đăng nhập:", error);

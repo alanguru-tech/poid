@@ -49,7 +49,7 @@
           <h1>Quản lý điểm số,<br>kết nối cùng tập thể.</h1>
           <p>Không gian cập nhật hoạt động, theo dõi bảng điểm và tham gia các tổ chức học tập. Đăng nhập bằng tài khoản được quản trị viên cấp để xem khu vực dành riêng cho bạn.</p>
           <div class="hero-actions">
-            <button class="primary" type="button" data-open="login-modal">🔐 Đăng nhập hệ thống</button>
+            <button class="primary" type="button" data-login-route>🔐 Đăng nhập hệ thống</button>
             <button class="secondary" type="button" data-page-switch="public-groups">Khám phá nhóm công khai ↓</button>
           </div>
         </div>
@@ -63,7 +63,7 @@
           <article class="panel panel-pad">
             <div class="panel-title"><span class="tile-icon">🔒</span><span>Tổ chức của bạn</span></div>
             <p class="muted">Tổ chức riêng tư chỉ hiển thị với thành viên được mời. Đăng nhập để vào khu vực quản lý hiện có.</p>
-            <button class="secondary" type="button" data-open="login-modal">Đăng nhập để tiếp tục</button>
+            <button class="secondary" type="button" data-login-route>Đăng nhập để tiếp tục</button>
           </article>
           <article class="panel panel-pad">
             <div class="panel-title"><span class="tile-icon">📊</span><span>Bảng điểm theo tổ chức</span></div>
@@ -110,20 +110,6 @@
 
   <footer class="footer">Hệ Thống Quản Lý Điểm Nội Bộ · <a href="/dashboard/">Khu vực đăng nhập</a></footer>
 
-  <div class="modal-backdrop" id="login-modal" role="dialog" aria-modal="true" aria-labelledby="login-title">
-    <section class="modal login-modal">
-      <div class="modal-head"><div><h2 id="login-title">Đăng nhập hệ thống</h2><p class="muted" style="margin:5px 0 0">Sử dụng tài khoản được cấp để truy cập</p></div><button class="modal-close" type="button" data-close aria-label="Đóng">×</button></div>
-      <form id="home-login-form">
-        <div class="modal-body">
-          <div class="field"><label for="home-login-username">Tên đăng nhập</label><input id="home-login-username" name="username" autocomplete="username" required maxlength="64" placeholder="Nhập username..."></div>
-          <div class="field"><label for="home-login-password">Mật khẩu</label><div class="password-field"><input id="home-login-password" name="password" type="password" autocomplete="current-password" required placeholder="Nhập mật khẩu..."><button type="button" id="toggle-home-password" aria-label="Hiện mật khẩu" title="Hiện mật khẩu">◉</button></div></div>
-          <p id="home-login-error" class="login-error" role="alert" hidden></p>
-        </div>
-        <div class="modal-foot"><button class="secondary" type="button" data-close>Hủy</button><button class="primary" type="submit" id="home-login-submit">Đăng nhập</button></div>
-      </form>
-    </section>
-  </div>
-
   <div class="modal-backdrop" id="report-modal" role="dialog" aria-modal="true" aria-labelledby="report-title">
     <section class="modal">
       <div class="modal-head"><h2 id="report-title">Báo cáo vấn đề</h2><button class="modal-close" data-close aria-label="Đóng">×</button></div>
@@ -141,11 +127,6 @@
   </div>
 
   <style>
-    .login-modal { width: min(100%, 460px); }
-    .password-field { display: flex; align-items: center; border: 1px solid #cbd5e1; border-radius: 10px; background: white; }
-    .password-field input { min-width: 0; flex: 1; border: 0 !important; outline: 0; }
-    .password-field button { width: 44px; height: 44px; border: 0; background: transparent; color: #64748b; font-size: 20px; }
-    .login-error { padding: 10px 12px; border-radius: 10px; background: #fef2f2; color: #b91c1c; font-size: 14px; }
   </style>
 
   <div class="maintenance" id="maintenance-screen" role="status">
@@ -156,18 +137,11 @@
     const menuToggle=document.getElementById('menu-toggle');
     menuToggle.addEventListener('click',()=>document.getElementById('site-nav').classList.toggle('open'));
     document.querySelectorAll('.nav-links a').forEach(link=>link.addEventListener('click',()=>document.getElementById('site-nav').classList.remove('open')));
-    document.querySelectorAll('[data-open]').forEach(button=>button.addEventListener('click',()=>document.getElementById(button.dataset.open).classList.add('open')));
-    const openLoginModal=()=>{document.getElementById('login-modal').classList.add('open');setTimeout(()=>document.getElementById('home-login-username').focus(),50)};
-    document.getElementById('login-link').addEventListener('click',()=>{const button=document.getElementById('login-link');if(button.dataset.authenticated==='true'){location.href='/dashboard/';return}openLoginModal()});
-    document.querySelectorAll('a[href="/dashboard/"]').forEach(link=>link.addEventListener('click',event=>{if(document.getElementById('login-link').dataset.authenticated!=='true'){event.preventDefault();openLoginModal()}}));
-    const loginIssueKey='point:loginIssue';
-    try{
-      const savedIssue=sessionStorage.getItem(loginIssueKey);
-      if(savedIssue){const errorBox=document.getElementById('home-login-error');errorBox.textContent=savedIssue;errorBox.hidden=false;sessionStorage.removeItem(loginIssueKey)}
-    }catch{}
-    if(new URLSearchParams(location.search).get('login')==='1'){history.replaceState({},'', '/');openLoginModal()}
-    const homePassword=document.getElementById('home-login-password');
-    document.getElementById('toggle-home-password').addEventListener('click',event=>{const show=homePassword.type==='password';homePassword.type=show?'text':'password';event.currentTarget.setAttribute('aria-label',show?'Che mật khẩu':'Hiện mật khẩu');event.currentTarget.title=show?'Che mật khẩu':'Hiện mật khẩu'});
+    document.querySelectorAll('[data-open]').forEach(button=>button.addEventListener('click',()=>{
+      document.getElementById(button.dataset.open).classList.add('open');
+    }));
+    document.querySelectorAll('[data-login-route]').forEach(button=>button.addEventListener('click',()=>location.assign('/dashboard/')));
+    document.getElementById('login-link').addEventListener('click',()=>location.assign('/dashboard/'));
     const notificationsButton=document.getElementById('notifications-button');
     const notificationsPanel=document.getElementById('notifications-panel');
     notificationsButton.addEventListener('click',event=>{event.stopPropagation();const open=notificationsPanel.classList.toggle('open');notificationsButton.setAttribute('aria-expanded',String(open))});
@@ -199,8 +173,8 @@
   <script type="module">
     import {initializeApp} from 'https://www.gstatic.com/firebasejs/12.19.0/firebase-app.js';
     import {initializeAppCheck,ReCaptchaEnterpriseProvider} from 'https://www.gstatic.com/firebasejs/12.19.0/firebase-app-check.js';
-    import {getFirestore,doc,getDoc,onSnapshot} from 'https://www.gstatic.com/firebasejs/12.19.0/firebase-firestore.js';
-    import {getAuth,onAuthStateChanged,signInWithEmailAndPassword,signOut} from 'https://www.gstatic.com/firebasejs/12.19.0/firebase-auth.js';
+    import {getFirestore,doc,onSnapshot} from 'https://www.gstatic.com/firebasejs/12.19.0/firebase-firestore.js';
+    import {getAuth,onAuthStateChanged} from 'https://www.gstatic.com/firebasejs/12.19.0/firebase-auth.js';
     import {firebaseConfig} from './firebase-config.js';
     try{
       const app=initializeApp(firebaseConfig);
@@ -208,48 +182,6 @@
       initializeAppCheck(app,{provider:new ReCaptchaEnterpriseProvider('6LcjcQguAAAAAOCvmI2R6NtMTSFtrgIyQFPhzJgF'),isTokenAutoRefreshEnabled:true});
       const auth=getAuth(app);
       const db=getFirestore(app);
-      document.getElementById('home-login-form').addEventListener('submit',async event=>{
-        event.preventDefault();
-        const submit=document.getElementById('home-login-submit');
-        const errorBox=document.getElementById('home-login-error');
-        errorBox.hidden=true;submit.disabled=true;submit.textContent='Đang đăng nhập…';
-        const username=document.getElementById('home-login-username').value.normalize('NFKC').trim().toLowerCase();
-        const password=document.getElementById('home-login-password').value;
-        try{
-          const usernameDoc=await getDoc(doc(db,'usernames',username));
-          if(!usernameDoc.exists())throw new Error('invalid-login');
-          const mapping=usernameDoc.data();
-          if(typeof mapping.email!=='string'||typeof mapping.uid!=='string')throw new Error('invalid-login');
-          const credential=await signInWithEmailAndPassword(auth,mapping.email,password);
-          if(credential.user.uid!==mapping.uid){await signOut(auth);throw new Error('account-mapping-mismatch')}
-          let nextPath='/dashboard/';
-          try{const savedPath=sessionStorage.getItem('point:returnAfterLogin');if(/^\/(dashboard|profile|list-admin|gradebook|revision-log|login-history)\/$/.test(savedPath||''))nextPath=savedPath;sessionStorage.removeItem('point:returnAfterLogin')}catch{}
-          location.assign(nextPath);
-        }catch(error){
-          console.error('Không thể đăng nhập:',error);
-          const code=String(error?.code||'');
-          if(error.message==='account-mapping-mismatch'){
-            errorBox.textContent='Tên đăng nhập đang trỏ tới UID khác với tài khoản Firebase. Quản trị viên cần đồng bộ users và usernames.';
-          }else if(error.message==='invalid-login'||['auth/invalid-credential','auth/invalid-login-credentials','auth/wrong-password','auth/user-not-found'].includes(code)){
-            errorBox.textContent='Tên đăng nhập hoặc mật khẩu không chính xác.';
-          }else if(code==='auth/unauthorized-domain'){
-            errorBox.textContent='Firebase chưa cho phép tên miền này. Quản trị viên cần thêm point.nx.kg trong Authentication → Settings → Authorized domains.';
-          }else if(code.includes('api-key-not-valid')||code.includes('invalid-api-key')){
-            errorBox.textContent='Firebase từ chối API key của ứng dụng. Quản trị viên cần lấy lại cấu hình Web App trong Firebase → Cài đặt dự án → Ứng dụng của bạn, kiểm tra key còn hoạt động và thuộc project point-k37; đồng thời kiểm tra giới hạn API key trong Google Cloud.';
-          }else if(code==='auth/operation-not-allowed'){
-            errorBox.textContent='Firebase chưa bật đăng nhập bằng Email/Mật khẩu. Bật Email/Password trong Authentication → Sign-in method rồi thử lại.';
-          }else if(code==='permission-denied'){
-            errorBox.textContent='Firestore từ chối tra cứu tên đăng nhập. Kiểm tra Rules của usernames và App Check.';
-          }else if(code==='auth/too-many-requests'){
-            errorBox.textContent='Đã thử đăng nhập quá nhiều lần. Hãy chờ một lúc rồi thử lại.';
-          }else if(code==='auth/network-request-failed'||code==='unavailable'){
-            errorBox.textContent='Không kết nối được Firebase. Kiểm tra mạng rồi thử lại.';
-          }else{
-            errorBox.textContent=`Đăng nhập chưa thành công${code?` (mã ${code})`:''}. Hãy kiểm tra tài khoản và cấu hình Firebase.`;
-          }
-          errorBox.hidden=false;
-        }finally{submit.disabled=false;submit.textContent='Đăng nhập'}
-      });
       onAuthStateChanged(auth,user=>{
         const loginLink=document.getElementById('login-link');
         loginLink.textContent=user?'Vào hệ thống':'Đăng nhập';
