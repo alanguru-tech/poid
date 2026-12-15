@@ -215,7 +215,22 @@
           location.assign('/dashboard/');
         }catch(error){
           console.error('Không thể đăng nhập:',error);
-          errorBox.textContent=error.message==='invalid-login'||error.code==='auth/invalid-credential'?'Tên đăng nhập hoặc mật khẩu không chính xác.':'Không thể đăng nhập. Hãy kiểm tra kết nối hoặc thử lại.';
+          const code=String(error?.code||'');
+          if(error.message==='invalid-login'||['auth/invalid-credential','auth/invalid-login-credentials','auth/wrong-password','auth/user-not-found'].includes(code)){
+            errorBox.textContent='Tên đăng nhập hoặc mật khẩu không chính xác.';
+          }else if(code==='auth/unauthorized-domain'){
+            errorBox.textContent='Firebase chưa cho phép tên miền này. Quản trị viên cần thêm point.nx.kg trong Authentication → Settings → Authorized domains.';
+          }else if(code==='auth/operation-not-allowed'){
+            errorBox.textContent='Firebase chưa bật đăng nhập bằng Email/Mật khẩu. Bật Email/Password trong Authentication → Sign-in method rồi thử lại.';
+          }else if(code==='permission-denied'){
+            errorBox.textContent='Firestore từ chối tra cứu tên đăng nhập. Kiểm tra Rules của usernames và App Check.';
+          }else if(code==='auth/too-many-requests'){
+            errorBox.textContent='Đã thử đăng nhập quá nhiều lần. Hãy chờ một lúc rồi thử lại.';
+          }else if(code==='auth/network-request-failed'||code==='unavailable'){
+            errorBox.textContent='Không kết nối được Firebase. Kiểm tra mạng rồi thử lại.';
+          }else{
+            errorBox.textContent=`Đăng nhập chưa thành công${code?` (mã ${code})`:''}. Hãy kiểm tra tài khoản và cấu hình Firebase.`;
+          }
           errorBox.hidden=false;
         }finally{submit.disabled=false;submit.textContent='Đăng nhập'}
       });
