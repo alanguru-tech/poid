@@ -199,6 +199,8 @@
     const config={apiKey:'AIzaSyAus1TXoMaJ3mJeAxV06c7lnX1USlFnnwk',authDomain:'point-k37.firebaseapp.com',projectId:'point-k37',storageBucket:'point-k37.firebasestorage.app',messagingSenderId:'16695739089',appId:'1:16695739089:web:a5b0ac8cb279156cb63bf0',measurementId:'G-WXP5WPYJ39'};
     try{
       const app=initializeApp(config);
+      // Initialize App Check before creating or using Firebase services.
+      initializeAppCheck(app,{provider:new ReCaptchaEnterpriseProvider('6LcjcQguAAAAAOCvmI2R6NtMTSFtrgIyQFPhzJgF'),isTokenAutoRefreshEnabled:true});
       const auth=getAuth(app);
       const db=getFirestore(app);
       document.getElementById('home-login-form').addEventListener('submit',async event=>{
@@ -239,7 +241,6 @@
         loginLink.textContent=user?'Vào hệ thống':'Đăng nhập';
         loginLink.dataset.authenticated=String(Boolean(user));
       });
-      initializeAppCheck(app,{provider:new ReCaptchaEnterpriseProvider('6LcjcQguAAAAAOCvmI2R6NtMTSFtrgIyQFPhzJgF'),isTokenAutoRefreshEnabled:true});
       onSnapshot(doc(db,'siteStatus','maintenance'),snapshot=>{
         document.getElementById('maintenance-screen').classList.toggle('show',snapshot.exists()&&snapshot.data().enabled===true);
       },()=>document.getElementById('maintenance-screen').classList.add('show'));
