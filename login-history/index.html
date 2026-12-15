@@ -112,10 +112,10 @@
     <div id="main-app" class="hidden flex-col min-h-screen justify-between">
         <header class="bg-indigo-600 text-white shadow-md z-30 relative">
             <div class="max-w-7xl mx-auto px-4 py-3 flex justify-between items-center">
-                <div onclick="goToHome()" class="flex items-center gap-3 cursor-pointer">
+                <a href="/" class="flex items-center gap-3 cursor-pointer" aria-label="Về trang giới thiệu">
                     <img src="gd.png" alt="Logo" class="h-10 object-contain" onerror="this.style.display='none'">
                     <h1 class="text-2xl font-extrabold tracking-wide">Hệ Thống Quản Lý Điểm Nội Bộ</h1>
-                </div>
+                </a>
                 <div class="flex items-center gap-3">
                     <div class="relative">
                         <button onclick="toggleUserDropdown(event)"
@@ -727,7 +727,7 @@
         function returnToHomeRoute() {
             activeViewId = null;
             if (window.location.pathname !== '/') {
-                window.history.replaceState({}, '', '/');
+                window.location.replace('/');
             }
         }
         const canManageAllUsers = user => user && (
@@ -1921,3 +1921,5 @@
 </body>
 
 </html>
+
+
